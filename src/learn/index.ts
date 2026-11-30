@@ -7,6 +7,7 @@ import { lesson5, lesson6, lesson7 } from './lesson5-7';
 import { lesson8, lesson9, lesson10 } from './lesson8-10';
 import { lesson11, lesson12, lesson13 } from './lesson11-13';
 import type { Concept, Lesson, LessonMeta } from './types';
+import { nextBasic } from './basics';
 
 export const LESSON_META: LessonMeta[] = [
   { id: 'l1', n: 1, title: 'Tall, prosent og enheter', topics: ['percent', 'word'] },
@@ -125,6 +126,8 @@ export function suggestions(now = Date.now()): Suggestion[] {
   const out: Suggestion[] = [];
   const running = loadSimNow();
   if (running && running.endsAt > now) out.push({ kind: 'sim', title: 'Fullfør simuleringen', text: 'Du har en simulering i gang, og klokka går.', href: '#/sim/pagaende' });
+  const nb = nextBasic();
+  if (nb) out.push({ kind: 'lesson', title: `Grunnkurs: ${nb.title}`, text: 'Grunnmuren først. Ett lite steg om gangen, forklart fra bunnen.', href: `#/grunnkurs/${nb.id}` });
   const due = dueErrors(now).length;
   if (due >= 5) out.push({ kind: 'errors', title: `Repeter feilboka (${due})`, text: 'Repetisjon på riktig tidspunkt er det som får stoffet til å sitte.', href: '#/feilbok/ove' });
   const progress = loadProgress();

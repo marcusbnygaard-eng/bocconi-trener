@@ -322,3 +322,11 @@ table.ev { margin-top: 8px; }
 .fmeta dt { color: var(--muted); font-weight: 600; }
 .fmeta dd { margin: 0; }
 .concept .btn.small { margin-top: 8px; }
+
+/* ---------- Grunnkurs ---------- */
+.banner.start { background: var(--accent); color: var(--accent-ink); font-weight: 400; }
+.hint { padding: 10px 12px; border-radius: 10px; background: var(--surface2); font-size: 0.93rem; }
+.teach h2 { margin: 4px 0 10px; font-size: 1.25rem; }
+.teach p { font-size: 1.05rem; line-height: 1.65; margin: 10px 0; }
+.small { font-size: 0.82rem; }
+.fex { background: color-mix(in srgb, var(--c3) 10%, transparent); padding: 4px 8px; border-radius: 6px; }

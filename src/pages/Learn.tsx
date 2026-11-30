@@ -4,6 +4,7 @@ import { Rich } from '../components/Rich';
 import { generateQuestion } from '../engine/registry';
 import { LESSONS, LESSON_META, PASS_MARK, getLesson, levelFor, loadProgress, masteryOf, recordCheck, type Mastery } from '../learn';
 import type { Concept, Formula, Lesson } from '../learn/types';
+import { formulaExample } from '../learn/formulaExamples';
 import { randomSeed } from '../lib/rng';
 import { PracticeSession } from './Practice';
 
@@ -11,7 +12,8 @@ export function MasteryBadge({ level }: { level: Mastery }) {
   return <span className={`mastery m-${level.replace(' ', '-')}`}>{level}</span>;
 }
 
-export function FormulaItem({ f, compact = false }: { f: Formula; compact?: boolean }) {
+export function FormulaItem({ f, lid, compact = false }: { f: Formula; lid: string; compact?: boolean }) {
+  const ex = formulaExample(lid, f.c, f.no);
   return (
     <li className="formula">
       <div className="fname">{f.no} <span className="en">(<Rich text={f.en} />)</span></div>
@@ -20,6 +22,7 @@ export function FormulaItem({ f, compact = false }: { f: Formula; compact?: bool
         <dl className="fmeta">
           <dt>Bokstavene</dt><dd><Rich text={f.vars} /></dd>
           <dt>Brukes når</dt><dd><Rich text={f.when} /></dd>
+          {ex && <><dt>Eksempel</dt><dd className="fex"><Rich text={ex} /></dd></>}
         </dl>
       )}
     </li>
@@ -33,6 +36,7 @@ export function LearnHome() {
     <div className="page">
       <h1>Lær</h1>
       <p className="muted">Fra 1T-nivå og opp. Hver leksjon: forklaring, formelkort, 3 gjennomgåtte eksempler, feller, hurtigmetoder og en sjekk (4 av 5 riktige for å fullføre).</p>
+      <a className="banner start" href="#/grunnkurs">🧱 <strong>Start her: Grunnkurs.</strong> Negative tall, brøk, bokstaver, formler og likninger forklart helt fra bunnen.</a>
       <div className="actions"><a className="btn" href="#/formler">📄 Formelark</a></div>
       <ol className="path">
         {LESSON_META.map((m) => {
@@ -121,6 +125,7 @@ export function LessonPage({ id, focus }: { id: string; focus?: string }) {
         ))}
       </nav>
 
+      {lesson.n <= 4 && <p className="hint">Føles dette vanskelig? Ta <a href="#/grunnkurs">grunnkurset</a> først. Det forklarer bokstaver, brøk og formler fra bunnen.</p>}
       <section id="s-forklaring">
         <p className="intro"><Rich text={lesson.intro} /></p>
         {lesson.concepts.map((c) => <ConceptBlock key={c.id} c={c} open={c.id === focus} />)}
@@ -128,7 +133,7 @@ export function LessonPage({ id, focus }: { id: string; focus?: string }) {
 
       <section id="s-formler" className="card">
         <h2>Formelkort</h2>
-        <ul className="formulas">{lesson.formulas.map((f, i) => <FormulaItem key={i} f={f} />)}</ul>
+        <ul className="formulas">{lesson.formulas.map((f, i) => <FormulaItem key={i} f={f} lid={lesson.id} />)}</ul>
       </section>
 
       <section id="s-eksempler">
@@ -197,7 +202,7 @@ export function FormulaSheet() {
       {LESSONS.map((l: Lesson) => (
         <section key={l.id} id={`f-${l.id}`} className="card">
           <h2><a href={`#/laer/${l.id}`}>{l.n}. {l.title}</a></h2>
-          <ul className="formulas">{l.formulas.map((f, i) => <FormulaItem key={i} f={f} compact={compact} />)}</ul>
+          <ul className="formulas">{l.formulas.map((f, i) => <FormulaItem key={i} f={f} lid={l.id} compact={compact} />)}</ul>
         </section>
       ))}
     </div>
