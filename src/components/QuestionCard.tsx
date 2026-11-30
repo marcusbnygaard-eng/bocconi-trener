@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SHORT_NAMES } from '../engine/registry';
 import { learnTarget } from '../learn';
 import { LearnSheet } from './LearnSheet';
-import type { Passage, Question } from '../engine/types';
+import { LEVEL_NAMES, type Passage, type Question } from '../engine/types';
 import { Chart, Table } from './Chart';
 import { Rich } from './Rich';
 
@@ -36,12 +36,16 @@ interface Props {
 export function QuestionCard({ q, number, selected, eliminated = [], onSelect, onEliminate, reveal = false, showPassage = true, example = false, noLearn = false }: Props) {
   const status = reveal ? (selected === null ? 'blank' : selected === q.correct ? 'right' : 'wrong') : '';
   const [learn, setLearn] = useState(false);
-  const canLearn = reveal && status !== 'right' && !noLearn && !!learnTarget(q.templateId);
+  const target = learnTarget(q.templateId);
+  const canLearn = reveal && !noLearn && !!target;
+  const everyday = target?.concept.everyday;
+  const [simpler, setSimpler] = useState<string[] | null>(null);
   return (
     <article className={`qcard ${status}`}>
       <header className="qhead">
         <span className="qnum">Spørsmål {number}</span>
         <span className="qtopic">{SHORT_NAMES[q.topic]}</span>
+        {q.section === 'math' && <span className={`lvlbadge lv${q.level}`}>{LEVEL_NAMES[q.level]}</span>}
         {q.options.length === 3 && <span className="qpen">−0,33 ved feil</span>}
       </header>
       {q.passage && showPassage && <PassageView p={q.passage} />}
@@ -80,13 +84,31 @@ export function QuestionCard({ q, number, selected, eliminated = [], onSelect, o
               ? status === 'right' ? `✓ Riktig — fasit: ${LETTERS[q.correct]}` : status === 'wrong' ? `✗ Ikke helt — fasit: ${LETTERS[q.correct]}` : `Fasit: ${LETTERS[q.correct]}`
               : <>{status === 'right' ? '✓ Riktig (+1)' : status === 'wrong' ? `✗ Feil (−${String(q.penalty).replace('.', ',')})` : '○ Blankt (0)'} — riktig svar: {LETTERS[q.correct]}</>}
           </div>
-          {canLearn && (
-            <button className="btn small learnbtn" onClick={() => setLearn(true)}>📘 Lær dette</button>
+          {status === 'wrong' && selected !== null && q.optionWhy[selected] && (
+            <div className="whywrong">
+              <strong>Hvorfor {LETTERS[selected]} er feil:</strong> <Rich text={q.optionWhy[selected]!} />
+            </div>
           )}
-          {learn && <LearnSheet tpl={q.templateId} onClose={() => setLearn(false)} />}
-          <ol>
-            {q.explanation.map((s, i) => <li key={i}><Rich text={s} /></li>)}
+          <div className="stepshead">Løsning steg for steg</div>
+          <ol className="steps">
+            {q.explanation.map((s, i) => (
+              <li key={i}>
+                <Rich text={s.s} />
+                {s.why && <div className="stepwhy">Hvorfor: <Rich text={s.why} /></div>}
+              </li>
+            ))}
           </ol>
+          {simpler && (
+            <div className="simpler">
+              <div className="stepshead">💡 Enklere forklart</div>
+              {simpler.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+            </div>
+          )}
+          <div className="explainbtns">
+            {everyday && !simpler && <button className="btn small" onClick={() => setSimpler(everyday)}>💡 Forklar enklere</button>}
+            {canLearn && <button className="btn small learnbtn" onClick={() => setLearn(true)}>📘 Lær dette</button>}
+          </div>
+          {learn && <LearnSheet tpl={q.templateId} onClose={() => setLearn(false)} />}
         </div>
       )}
     </article>

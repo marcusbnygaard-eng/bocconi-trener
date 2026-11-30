@@ -1,12 +1,15 @@
 import { templatesFor } from '../engine/registry';
-import type { TopicId } from '../engine/types';
-import { dueErrors, loadAttempts, loadSimNow, loadSims, type Attempt } from '../lib/storage';
+import type { Level, TopicId } from '../engine/types';
+import { dueErrors, loadAttempts, loadLevels, loadSimNow, loadSims, saveLevels, type Attempt } from '../lib/storage';
 import { lesson1, lesson2 } from './lesson1-2';
 import { lesson3, lesson4 } from './lesson3-4';
+import { lesson5, lesson6, lesson7 } from './lesson5-7';
+import { lesson8, lesson9, lesson10 } from './lesson8-10';
+import { lesson11, lesson12, lesson13 } from './lesson11-13';
 import type { Concept, Lesson, LessonMeta } from './types';
 
 export const LESSON_META: LessonMeta[] = [
-  { id: 'l1', n: 1, title: 'Tall, prosent og enheter', topics: ['percent'] },
+  { id: 'l1', n: 1, title: 'Tall, prosent og enheter', topics: ['percent', 'word'] },
   { id: 'l2', n: 2, title: 'Potenser, røtter og polynomer', topics: ['algebra'] },
   { id: 'l3', n: 3, title: 'Likninger av 1. og 2. grad', topics: ['equations'] },
   { id: 'l4', n: 4, title: 'Ulikheter, likningssystemer og absoluttverdi', topics: ['equations'] },
@@ -22,7 +25,7 @@ export const LESSON_META: LessonMeta[] = [
 ];
 
 /** Lessons with full content (built so far). */
-export const LESSONS: Lesson[] = [lesson1, lesson2, lesson3, lesson4];
+export const LESSONS: Lesson[] = [lesson1, lesson2, lesson3, lesson4, lesson5, lesson6, lesson7, lesson8, lesson9, lesson10, lesson11, lesson12, lesson13];
 const byId = new Map(LESSONS.map((l) => [l.id, l]));
 export const getLesson = (id: string) => byId.get(id);
 
@@ -39,9 +42,43 @@ export function lessonTemplates(id: string): string[] {
   return meta.topics.flatMap((t: TopicId) => templatesFor(t).map((x) => x.id)).filter((t) => !conceptOf.has(t));
 }
 
+export const lessonOfTemplate = (tpl: string) => conceptOf.get(tpl)?.lesson.id;
+
+/* ---------------- adaptive difficulty ---------------- */
+export const PROMOTE_WINDOW = 10;
+export const PROMOTE_NEED = 8; // 80 %
+export const levelFor = (lessonId: string): Level => loadLevels()[lessonId] ?? 1;
+export function setLevel(lessonId: string, l: Level) {
+  const all = loadLevels();
+  all[lessonId] = l;
+  saveLevels(all);
+}
+/** latest attempts in this lesson at its current level */
+export function levelProgress(lessonId: string, attempts: Attempt[] = loadAttempts()) {
+  const level = levelFor(lessonId);
+  const tpls = new Set(lessonTemplates(lessonId));
+  const recent = attempts.filter((a) => tpls.has(a.tpl) && (a.lvl ?? 2) === level && a.mode !== 'sim').slice(-PROMOTE_WINDOW);
+  return { level, n: recent.length, correct: recent.filter((a) => a.res === 1).length };
+}
+/** move up a level when ≥ 80 % of the last 10 at the current level are correct */
+export function maybePromote(lessonId: string): Level | null {
+  const p = levelProgress(lessonId);
+  if (p.level < 3 && p.n >= PROMOTE_WINDOW && p.correct >= PROMOTE_NEED) {
+    const next = (p.level + 1) as Level;
+    setLevel(lessonId, next);
+    return next;
+  }
+  return null;
+}
+/** level to use when practising a whole topic (the easiest of the lessons covering it) */
+export function levelForTopic(topic: TopicId): Level {
+  const ls = LESSON_META.filter((m) => m.topics.includes(topic)).map((m) => levelFor(m.id));
+  return ls.length ? (Math.min(...ls) as Level) : 2;
+}
+
 /* ---------------- progress (lesson self-check) ---------------- */
 export interface LessonProgress { passed: boolean; best: number; at: number }
-const PKEY = 'bt.lessons';
+const PKEY = 'bt.lessons'; // same key as storage.K.lessons
 export function loadProgress(): Record<string, LessonProgress> {
   try {
     return JSON.parse(localStorage.getItem(PKEY) || '{}');

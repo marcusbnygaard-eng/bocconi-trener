@@ -10,6 +10,8 @@ export interface Concept {
   body: string[];
   /** generator templates that practise this concept ("Lær dette" target) */
   tpls: string[];
+  /** "Forklar enklere": plain explanation with an everyday example */
+  everyday: string[];
 }
 
 export interface Formula {
@@ -20,6 +22,10 @@ export interface Formula {
   /** English term used on the test */
   en: string;
   tex: string;
+  /** what each letter means */
+  vars: string;
+  /** when to use it */
+  when: string;
   /** numeric verification of the formula with random values */
   verify: () => boolean;
 }
@@ -33,6 +39,8 @@ export interface Tip {
 export interface Example {
   level: 'Lett' | 'Middels' | 'Testnivå';
   tpl: string;
+  /** generator difficulty used for the example */
+  lvl: 1 | 2 | 3;
   /** Norwegian: which method and why */
   method: string;
 }

@@ -1,10 +1,10 @@
-import type { Section, TopicId } from '../engine/types';
+import type { Level, Section, TopicId } from '../engine/types';
 
 export type Mode = 'practice' | 'sim' | 'review' | 'lesson';
 /** res: 1 correct, 0 blank, -1 wrong */
-export interface Attempt { t: number; tpl: string; topic: TopicId; res: 1 | 0 | -1; ms: number; mode: Mode }
+export interface Attempt { t: number; tpl: string; topic: TopicId; res: 1 | 0 | -1; ms: number; mode: Mode; lvl?: Level }
 
-export interface SimItem { tpl: string; seed: number; answer: number | null; eliminated: number[]; ms: number }
+export interface SimItem { tpl: string; seed: number; level?: Level; answer: number | null; eliminated: number[]; ms: number }
 export interface SectionScore { n: number; correct: number; wrong: number; blank: number; score: number }
 export interface SimRecord {
   id: string;
@@ -36,7 +36,7 @@ export interface ErrEntry {
   mastered: boolean;
 }
 
-const K = { attempts: 'bt.attempts', sims: 'bt.sims', errors: 'bt.errors', simNow: 'bt.simNow' };
+const K = { attempts: 'bt.attempts', sims: 'bt.sims', errors: 'bt.errors', simNow: 'bt.simNow', levels: 'bt.levels', lessons: 'bt.lessons' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -92,6 +92,9 @@ export function updateErrorBook(results: { tpl: string; topic: TopicId; res: 1 |
   saveErrors(book);
 }
 export const dueErrors = (now = Date.now()) => loadErrors().filter((e) => !e.mastered && e.due <= now).sort((a, b) => a.due - b.due);
+
+export const loadLevels = () => read<Record<string, Level>>(K.levels, {});
+export const saveLevels = (l: Record<string, Level>) => write(K.levels, l);
 
 export function resetAll() {
   Object.values(K).forEach((k) => localStorage.removeItem(k));

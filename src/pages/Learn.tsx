@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { QuestionCard } from '../components/QuestionCard';
 import { Rich } from '../components/Rich';
 import { generateQuestion } from '../engine/registry';
-import { LESSONS, LESSON_META, PASS_MARK, getLesson, loadProgress, masteryOf, recordCheck, type Mastery } from '../learn';
+import { LESSONS, LESSON_META, PASS_MARK, getLesson, levelFor, loadProgress, masteryOf, recordCheck, type Mastery } from '../learn';
 import type { Concept, Formula, Lesson } from '../learn/types';
 import { randomSeed } from '../lib/rng';
 import { PracticeSession } from './Practice';
@@ -11,11 +11,17 @@ export function MasteryBadge({ level }: { level: Mastery }) {
   return <span className={`mastery m-${level.replace(' ', '-')}`}>{level}</span>;
 }
 
-export function FormulaItem({ f }: { f: Formula }) {
+export function FormulaItem({ f, compact = false }: { f: Formula; compact?: boolean }) {
   return (
     <li className="formula">
       <div className="fname">{f.no} <span className="en">(<Rich text={f.en} />)</span></div>
       <div className="ftex"><Rich text={`$\\displaystyle ${f.tex}$`} /></div>
+      {!compact && (
+        <dl className="fmeta">
+          <dt>Bokstavene</dt><dd><Rich text={f.vars} /></dd>
+          <dt>Brukes når</dt><dd><Rich text={f.when} /></dd>
+        </dl>
+      )}
     </li>
   );
 }
@@ -49,6 +55,7 @@ export function LearnHome() {
 
 /* ---------------- Lesson page ---------------- */
 function ConceptBlock({ c, open }: { c: Concept; open: boolean }) {
+  const [simple, setSimple] = useState(false);
   return (
     <details className="concept" id={`c-${c.id}`} open={open}>
       <summary>
@@ -56,12 +63,17 @@ function ConceptBlock({ c, open }: { c: Concept; open: boolean }) {
         <span><Rich text={c.gist} /></span>
       </summary>
       {c.body.map((b, i) => <p key={i}><Rich text={b} /></p>)}
+      {simple ? (
+        <div className="simpler">{c.everyday.map((p, i) => <p key={i}><Rich text={p} /></p>)}</div>
+      ) : (
+        <button className="btn small" onClick={() => setSimple(true)}>💡 Forklar enklere</button>
+      )}
     </details>
   );
 }
 
-function ExampleCard({ tpl, level, method, seed, n }: { tpl: string; level: string; method: string; seed: number; n: number }) {
-  const q = useMemo(() => generateQuestion(tpl, seed), [tpl, seed]);
+function ExampleCard({ tpl, level, lvl, method, seed, n }: { tpl: string; level: string; lvl: 1 | 2 | 3; method: string; seed: number; n: number }) {
+  const q = useMemo(() => generateQuestion(tpl, seed, lvl), [tpl, seed, lvl]);
   const [sel, setSel] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => { setSel(null); setShown(false); }, [seed]);
@@ -121,7 +133,7 @@ export function LessonPage({ id, focus }: { id: string; focus?: string }) {
 
       <section id="s-eksempler">
         <div className="sechead"><h2>Gjennomgåtte eksempler</h2><button className="btn small" onClick={() => setSeed(randomSeed())}>🎲 Nye tall</button></div>
-        {lesson.examples.map((e, i) => <ExampleCard key={i} n={i + 1} tpl={e.tpl} level={e.level} method={e.method} seed={seed + i} />)}
+        {lesson.examples.map((e, i) => <ExampleCard key={i} n={i + 1} tpl={e.tpl} level={e.level} lvl={e.lvl} method={e.method} seed={seed + i} />)}
       </section>
 
       <section id="s-feller" className="card">
@@ -151,7 +163,7 @@ export function LessonPage({ id, focus }: { id: string; focus?: string }) {
 export function LessonCheck({ id }: { id: string }) {
   const lesson = getLesson(id)!;
   const [nonce, setNonce] = useState(0);
-  const refs = useMemo(() => lesson.check.map((tpl) => ({ tpl, seed: randomSeed() })), [lesson, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refs = useMemo(() => lesson.check.map((tpl) => ({ tpl, seed: randomSeed(), level: levelFor(id) })), [lesson, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <PracticeSession
       key={nonce}
@@ -173,19 +185,21 @@ export function LessonCheck({ id }: { id: string }) {
 
 /* ---------------- Formula sheet ---------------- */
 export function FormulaSheet() {
+  const [compact, setCompact] = useState(false);
   return (
     <div className="page">
       <h1>Formelark</h1>
+      <p className="muted">Alle formlene, samlet per tema. På testen får du ikke ha formelark, så de må sitte i hodet.</p>
+      <div className="actions"><button className="btn small" onClick={() => setCompact(!compact)}>{compact ? 'Vis forklaringer' : 'Bare formler (repetisjon)'}</button></div>
       <nav className="toc">
         {LESSONS.map((l) => <button key={l.id} className="chip" onClick={() => document.getElementById(`f-${l.id}`)?.scrollIntoView({ behavior: 'smooth' })}>{l.n}</button>)}
       </nav>
       {LESSONS.map((l: Lesson) => (
         <section key={l.id} id={`f-${l.id}`} className="card">
           <h2><a href={`#/laer/${l.id}`}>{l.n}. {l.title}</a></h2>
-          <ul className="formulas">{l.formulas.map((f, i) => <FormulaItem key={i} f={f} />)}</ul>
+          <ul className="formulas">{l.formulas.map((f, i) => <FormulaItem key={i} f={f} compact={compact} />)}</ul>
         </section>
       ))}
-      <p className="muted">Leksjon {LESSONS.length + 1}–13 kommer, og formlene deres legges til her.</p>
     </div>
   );
 }

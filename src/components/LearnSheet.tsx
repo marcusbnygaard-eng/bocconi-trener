@@ -24,12 +24,17 @@ export function LearnSheet({ tpl, onClose }: { tpl: string; onClose: () => void 
         <h2>{concept.title}</h2>
         <p className="gist"><Rich text={concept.gist} /></p>
         {concept.body.map((b, i) => <p key={i}><Rich text={b} /></p>)}
+        <div className="simpler">
+          <div className="stepshead">💡 Enklere forklart</div>
+          {concept.everyday.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+        </div>
         {formulas.length > 0 && (
           <ul className="formulas">
             {formulas.map((f, i) => (
               <li key={i} className="formula">
                 <div className="fname">{f.no} <span className="en">(<Rich text={f.en} />)</span></div>
                 <div className="ftex"><Rich text={`$\\displaystyle ${f.tex}$`} /></div>
+                <dl className="fmeta"><dt>Bokstavene</dt><dd><Rich text={f.vars} /></dd><dt>Brukes når</dt><dd><Rich text={f.when} /></dd></dl>
               </li>
             ))}
           </ul>

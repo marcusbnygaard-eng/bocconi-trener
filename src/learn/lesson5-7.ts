@@ -1,0 +1,253 @@
+import type { Lesson } from './types';
+import { close, forAll, id1, id2, rint, rnd } from './verify';
+
+export const lesson5: Lesson = {
+  id: 'l5',
+  n: 5,
+  title: 'Funksjoner: notasjon, invers, sammensetning, grafer',
+  intro: 'En funksjon er en **maskin**: du putter inn et tall $x$ og får ut ett tall $f(x)$. $f(3)$ betyr «hva kommer ut når 3 går inn».',
+  concepts: [
+    {
+      id: 'notasjon',
+      title: 'Notasjon og sammensatte funksjoner',
+      gist: '$f(g(x))$: regn ut $g$ først, og putt svaret inn i $f$.',
+      body: [
+        '$f(x) = 2x + 1$ betyr «doble og legg til 1». $f(4) = 9$.',
+        '$f(g(x))$ leses innenfra og ut, som parenteser i vanlig regning. Rekkefølgen betyr noe: $f(g(x))$ og $g(f(x))$ er vanligvis forskjellige.',
+      ],
+      everyday: ['Ta på sokker og så sko (sko(sokker(fot))): det fungerer. Ta på sko og så sokker: det fungerer ikke. Rekkefølgen av to «maskiner» endrer resultatet, akkurat som ved $f(g(x))$.'],
+      tpls: ['fn-composition'],
+    },
+    {
+      id: 'invers',
+      title: 'Omvendt (invers) funksjon',
+      gist: '$f^{-1}$ går baklengs: fra svaret tilbake til tallet du startet med.',
+      body: [
+        '$f^{-1}(5)$ spør: «hvilken $x$ gir $f(x) = 5$?». Løs likningen $f(x) = 5$.',
+        'For å finne uttrykket: skriv $y = f(x)$, løs for $x$, og bytt så navn på $y$ til $x$. **Obs:** $f^{-1}(x)$ er ikke $\\frac{1}{f(x)}$.',
+      ],
+      everyday: ['$f$ = «gjør om euro til kroner (gang med 11)». $f^{-1}$ = «gjør om kroner tilbake til euro (del på 11)». Den omvendte funksjonen opphever det den første gjorde.'],
+      tpls: ['fn-inverse-value', 'fn-inverse-rational'],
+    },
+    {
+      id: 'definisjon',
+      title: 'Definisjonsmengde og verdimengde',
+      gist: 'Definisjonsmengde: lovlige $x$. Verdimengde: mulige $y$.',
+      body: [
+        'Tre forbud: del ikke på $0$, ta ikke kvadratroten av et negativt tall, og ta ikke logaritmen av $0$ eller et negativt tall. Hvert forbud gir et krav til $x$.',
+        'Verdimengden finner du fra grafen: $x^2 \\ge 0$, så $x^2 + 3 \\ge 3$. $2^x > 0$, men blir aldri $0$.',
+      ],
+      everyday: ['En brusautomat tar bare mynter (definisjonsmengden: hva den godtar) og gir bare de brusene den har (verdimengden: hva som kan komme ut). Putter du inn en knapp, skjer det ingenting. Den er utenfor definisjonsmengden.'],
+      tpls: ['fn-domain', 'fn-range'],
+    },
+    {
+      id: 'grafer',
+      title: 'Grafer: elementære funksjoner og flytting',
+      gist: '$f(x - h) + k$: $h$ til høyre, $k$ opp. Minus foran $f$ speiler grafen.',
+      body: [
+        'Kjenn formen på $x^2$ (U), $|x|$ (V), $\\sqrt x$ (halv parabel fra origo), $\\frac1x$ (to grener), $2^x$ (vokser fort, alltid positiv) og $\\log x$ (bare for $x > 0$).',
+        'Erstatter du $x$ med $x - 3$, flyttes grafen **3 til høyre**. Det er motsatt av det man venter, fordi uttrykket må bli det samme som før, bare 3 enheter senere.',
+      ],
+      everyday: ['Sett alarmen 3 timer senere: alt det som skjedde kl. 7, skjer nå kl. 10. «$x - 3$» betyr at det som skjedde ved 0, nå skjer ved 3, altså forskyvning til høyre.'],
+      tpls: ['fn-transform', 'fn-graph-props'],
+    },
+  ],
+  formulas: [
+    { c: 'notasjon', no: 'Sammensetning', en: 'composition', tex: '(f\\circ g)(x) = f(g(x))', vars: '$g$: indre funksjon (brukes først). $f$: ytre funksjon.', when: 'Når én funksjon brukes på resultatet av en annen.', verify: () => id1((x) => 2 * (x * x + 1) + 3, (x) => { const g = x * x + 1; return 2 * g + 3; }) },
+    { c: 'invers', no: 'Invers funksjon', en: 'inverse function', tex: 'f(f^{-1}(x)) = x,\\quad f^{-1}(f(x)) = x', vars: '$f^{-1}$: funksjonen som opphever $f$.', when: 'For å finne $x$ fra et kjent $f(x)$, og for å sjekke svaret.', verify: () => id1((x) => 3 * ((x - 2) / 3) + 2, (x) => x) },
+    { c: 'invers', no: 'Invers av lineær funksjon', en: 'inverse of a linear function', tex: 'f(x) = ax + b \\Rightarrow f^{-1}(x) = \\frac{x - b}{a}', vars: '$a \\neq 0$: stigningstall. $b$: konstantledd.', when: 'Når $f$ er lineær. Løs $y = ax + b$ for $x$.', verify: () => forAll(50, () => { const a = rnd(0.5, 5), b = rnd(-5, 5), x = rnd(-9, 9); return close(a * ((x - b) / a) + b, x); }) },
+    { c: 'definisjon', no: 'Krav til definisjonsmengde', en: 'domain conditions', tex: '\\frac{1}{g}: g \\neq 0,\\quad \\sqrt{g}: g \\ge 0,\\quad \\ln g: g > 0', vars: '$g$: uttrykket i nevneren, under rota eller i logaritmen.', when: 'Når du skal finne definisjonsmengden, eller sjekke løsninger.', verify: () => !Number.isFinite(Math.log(0)) && Number.isNaN(Math.sqrt(-1)) && Math.sqrt(0) === 0 },
+    { c: 'definisjon', no: 'Verdimengde for parabel', en: 'range of a quadratic', tex: 'f(x) = a(x - h)^2 + k:\\; y \\ge k \\text{ hvis } a > 0,\\; y \\le k \\text{ hvis } a < 0', vars: '$(h, k)$: toppunkt/bunnpunkt. $a$: åpning opp ($> 0$) eller ned ($< 0$).', when: 'Når du skal finne største eller minste verdi til en andregradsfunksjon.', verify: () => forAll(50, () => { const a = rnd(0.5, 3), h = rnd(-5, 5), k = rnd(-5, 5), x = rnd(-20, 20); return a * (x - h) ** 2 + k >= k - 1e-12; }) },
+    { c: 'grafer', no: 'Forskyvning', en: 'translation', tex: 'y = f(x - h) + k', vars: '$h > 0$: til høyre. $h < 0$: til venstre. $k > 0$: opp. $k < 0$: ned.', when: 'Når grafen til en kjent funksjon flyttes.', verify: () => forAll(50, () => { const h = rnd(-5, 5), k = rnd(-5, 5), t = rnd(-5, 5); const f = (x: number) => x * x; return close(f(h + t - h) + k, f(t) + k); }) },
+    { c: 'grafer', no: 'Speiling', en: 'reflection', tex: 'y = -f(x) \\text{ (om } x\\text{-aksen)},\\quad y = f(-x) \\text{ (om } y\\text{-aksen)}', vars: 'Minus utenfor: speil opp–ned. Minus inni: speil venstre–høyre.', when: 'Når grafen speiles eller «vendes».', verify: () => id1((x) => -(2 ** x), (x) => -1 * 2 ** x) && id1((x) => 2 ** -x, (x) => 0.5 ** x) },
+    { c: 'grafer', no: 'Jevn og odde funksjon', en: 'even / odd function', tex: '\\text{jevn: } f(-x) = f(x),\\quad \\text{odde: } f(-x) = -f(x)', vars: 'Jevn: symmetrisk om $y$-aksen ($x^2$, $|x|$). Odde: symmetrisk om origo ($x^3$, $\\frac1x$).', when: 'Spørsmål om symmetri i grafen.', verify: () => id1((x) => (-x) ** 2, (x) => x * x) && id1((x) => (-x) ** 3, (x) => -(x ** 3)) },
+  ],
+  examples: [
+    { level: 'Lett', tpl: 'fn-composition', lvl: 1, method: 'Regn ut den innerste funksjonen først.' },
+    { level: 'Middels', tpl: 'fn-domain', lvl: 2, method: 'Skriv opp kravet fra hver «forbudt» operasjon, og kombiner dem.' },
+    { level: 'Testnivå', tpl: 'fn-inverse-rational', lvl: 2, method: 'Skriv $y = f(x)$, løs for $x$, og bytt navn.' },
+  ],
+  traps: [
+    { c: 'notasjon', title: 'Feil rekkefølge', text: '$f(g(x))$: $g$ først. Mange regner ut $f$ først.' },
+    { c: 'invers', title: '$f^{-1}$ er ikke $\\frac1f$', text: '$f^{-1}(x)$ opphever $f$. $\\frac{1}{f(x)}$ er noe helt annet.' },
+    { c: 'definisjon', title: 'Glemt definisjonsmengde', text: 'Ved $\\frac{\\sqrt{x - 2}}{x - 5}$ må **både** $x \\ge 2$ og $x \\neq 5$ gjelde.' },
+    { c: 'definisjon', title: 'Strengt eller ikke', text: '$\\sqrt 0 = 0$ er lov ($\\ge$), men $\\ln 0$ er ikke definert ($>$).' },
+    { c: 'grafer', title: 'Fortegn ved forskyvning', text: '$(x + 2)^2$ er flyttet 2 til **venstre**, ikke til høyre.' },
+  ],
+  speed: [
+    { title: 'Sett inn et tall', text: 'Ved «hvilket uttrykk er $f^{-1}(x)$?»: regn ut $f(1)$, og sjekk hvilket alternativ som gir $1$ tilbake når du setter inn $f(1)$.' },
+    { title: 'Test grafegenskaper med tre tall', text: 'Regn ut $f(-1)$, $f(0)$ og $f(1)$. Det avslører symmetri, skjæringspunkter og fortegn.' },
+    { title: 'Topppunkt fra form', text: '$a(x - h)^2 + k$: toppunktet $(h, k)$ kan leses rett av.' },
+  ],
+  check: ['fn-composition', 'fn-inverse-value', 'fn-domain', 'fn-range', 'fn-transform'],
+};
+
+export const lesson6: Lesson = {
+  id: 'l6',
+  n: 6,
+  title: 'Logaritmer og eksponentialfunksjoner',
+  intro: 'En logaritme er en **eksponent**. $\\log_2 8$ spør: «$2$ opphøyd i hva gir $8$?» Svaret er $3$. Alle logaritmeregler kommer fra potensreglene.',
+  concepts: [
+    {
+      id: 'log',
+      title: 'Hva er en logaritme?',
+      gist: '$\\log_b y = x \\iff b^x = y$.',
+      body: [
+        '$\\log_{10} 1000 = 3$ fordi $10^3 = 1000$. $\\log_2 \\frac18 = -3$ fordi $2^{-3} = \\frac18$.',
+        '$\\ln$ er logaritmen med grunntall $e \\approx 2{,}718$. Den følger de samme reglene.',
+      ],
+      everyday: ['Logaritmen teller **hvor mange ganger** du må gange med grunntallet. Hvor mange doblinger fra 1 til 64? 1 → 2 → 4 → 8 → 16 → 32 → 64: seks doblinger. Altså er $\\log_2 64 = 6$.'],
+      tpls: ['log-eval'],
+    },
+    {
+      id: 'logregler',
+      title: 'Logaritmeregler',
+      gist: 'Produkt blir sum, kvotient blir differanse, og en potens blir en faktor foran.',
+      body: [
+        '$\\log(ab) = \\log a + \\log b$, fordi potenser ganges ved å legge sammen eksponentene. $\\log(a^k) = k\\log a$.',
+        'Skifte grunntall: $\\log_a x = \\frac{\\ln x}{\\ln a}$. Det gir kjederegelen $\\log_a b\\cdot\\log_b c = \\log_a c$.',
+      ],
+      everyday: ['Logaritmen gjør ganging om til addisjon. Det var derfor regnestaver og logaritmetabeller ble brukt før kalkulatoren: store gangestykker ble til enkle plusstykker.'],
+      tpls: ['log-props', 'log-change-base'],
+    },
+    {
+      id: 'likning',
+      title: 'Eksponential- og logaritmelikninger',
+      gist: 'Samme grunntall: sett eksponentene like. Logaritme: gjør om til potens. Sjekk alltid domenet.',
+      body: [
+        '$4^{x} = 8^{x-1}$: skriv som $2^{2x} = 2^{3x - 3}$, så $2x = 3x - 3$.',
+        '$\\log(x) + \\log(x - 1) = \\log 2$: slå sammen til $\\log(x(x-1)) = \\log 2$ og løs. **Sjekk** at alle argumentene er positive. Negative løsninger forkastes.',
+        'Står samme potens to steder ($4^x$ og $2^x$): sett $u = 2^x$, og løs en andregradslikning.',
+      ],
+      everyday: ['Hvis to beløp er like og begge er «2 i en potens», må potensene være like, akkurat som to like tall skrevet i samme valuta.'],
+      tpls: ['exp-equation', 'log-equation-domain'],
+    },
+    {
+      id: 'ulikhet',
+      title: 'Ulikheter med eksponent og logaritme',
+      gist: 'Grunntall $> 1$: behold tegnet. Grunntall mellom $0$ og $1$: snu tegnet.',
+      body: ['$2^x$ og $\\log_2 x$ er voksende, så rekkefølgen bevares. $(\\frac12)^x$ og $\\log_{1/2} x$ er synkende, så tegnet snus. Husk definisjonsmengden for logaritmen.'],
+      everyday: ['Halvering: jo flere halveringer, desto **mindre** blir det. Med grunntall under 1 betyr større eksponent mindre verdi, og derfor snus ulikheten.'],
+      tpls: ['log-inequality'],
+    },
+    {
+      id: 'vekst',
+      title: 'Eksponentiell vekst og nedbrytning',
+      gist: 'Fast prosent eller fast dobling per periode: $N = N_0\\cdot a^{t/T}$.',
+      body: ['Dobling hver $T$ time: etter $t$ timer er det $\\frac tT$ doblinger, altså $N_0\\cdot 2^{t/T}$. Halveringstid fungerer på samme måte med $\\frac12$.'],
+      everyday: ['Et rykte der hver person forteller det til to nye: 1, 2, 4, 8, 16 … Etter 10 runder har over 1000 hørt det. Eksponentiell vekst starter rolig og eksploderer etter hvert.'],
+      tpls: ['exp-growth'],
+    },
+  ],
+  formulas: [
+    { c: 'log', no: 'Definisjon', en: 'definition of logarithm', tex: '\\log_b y = x \\iff b^x = y', vars: '$b > 0$, $b \\neq 1$: grunntall. $y > 0$: argument. $x$: eksponenten.', when: 'Alltid. Gjør logaritmen om til en potens for å regne den ut.', verify: () => forAll(50, () => { const b = rnd(1.5, 9), x = rnd(-3, 3); return close(Math.log(b ** x) / Math.log(b), x, 1e-8); }) },
+    { c: 'logregler', no: 'Produkt og kvotient', en: 'product / quotient rule', tex: '\\log(ab) = \\log a + \\log b,\\quad \\log\\frac{a}{b} = \\log a - \\log b', vars: '$a, b > 0$.', when: 'For å slå sammen eller dele opp logaritmer.', verify: () => id2((a, b) => Math.log(a * b), (a, b) => Math.log(a) + Math.log(b), 0.1, 50) && id2((a, b) => Math.log(a / b), (a, b) => Math.log(a) - Math.log(b), 0.1, 50) },
+    { c: 'logregler', no: 'Potens', en: 'power rule', tex: '\\log(a^k) = k\\log a', vars: '$a > 0$. $k$: hvilket som helst tall.', when: 'For å flytte en eksponent ned foran, f.eks. ved $\\sqrt{x} = x^{1/2}$.', verify: () => id2((a, k) => Math.log(a ** k), (a, k) => k * Math.log(a), 0.5, 5) },
+    { c: 'logregler', no: 'Skifte grunntall', en: 'change of base', tex: '\\log_a x = \\frac{\\ln x}{\\ln a}', vars: '$a$: det gamle grunntallet.', when: 'For å regne ut eller kombinere logaritmer med forskjellige grunntall.', verify: () => id2((a, x) => Math.log(x) / Math.log(a), (a, x) => Math.log10(x) / Math.log10(a), 1.5, 30) },
+    { c: 'logregler', no: 'Spesielle verdier', en: 'special values', tex: '\\log_b 1 = 0,\\quad \\log_b b = 1,\\quad b^{\\log_b x} = x', vars: '$b$: grunntall.', when: 'Hurtigforenkling.', verify: () => forAll(30, () => { const b = rnd(1.5, 9), x = rnd(0.5, 20); return close(Math.log(1) / Math.log(b), 0) && close(b ** (Math.log(x) / Math.log(b)), x, 1e-8); }) },
+    { c: 'likning', no: 'Like grunntall', en: 'equal bases', tex: 'b^{u} = b^{v} \\iff u = v', vars: '$b > 0$, $b \\neq 1$.', when: 'Eksponentiallikninger der begge sider kan skrives med samme grunntall.', verify: () => forAll(50, () => { const b = rnd(1.5, 5), u = rnd(-3, 3); return close(Math.log(b ** u) / Math.log(b), u, 1e-8); }) },
+    { c: 'ulikhet', no: 'Monotoni', en: 'monotonicity', tex: 'b > 1: \\; b^u < b^v \\iff u < v;\\quad 0 < b < 1: \\; b^u < b^v \\iff u > v', vars: '$b$: grunntall.', when: 'Ulikheter med potenser eller logaritmer.', verify: () => forAll(100, () => { const u = rnd(-3, 3), v = rnd(-3, 3); return (2 ** u < 2 ** v) === (u < v) && (0.5 ** u < 0.5 ** v) === (u > v); }) },
+    { c: 'vekst', no: 'Eksponentiell vekst', en: 'exponential growth', tex: 'N(t) = N_0\\cdot 2^{t/T}', vars: '$N_0$: start. $T$: doblingstid. $t$: tid. For halvering: bytt $2$ med $\\frac12$.', when: 'Vekst eller nedgang med fast dobling, halvering eller prosent per periode.', verify: () => forAll(30, () => { const N0 = rnd(1, 100), T = rnd(1, 5), k = rint(1, 6); let v = N0; for (let i = 0; i < k; i++) v *= 2; return close(N0 * 2 ** ((k * T) / T), v); }) },
+  ],
+  examples: [
+    { level: 'Lett', tpl: 'log-eval', lvl: 1, method: 'Spør «grunntallet opphøyd i hva gir argumentet?»' },
+    { level: 'Middels', tpl: 'exp-equation', lvl: 2, method: 'Skriv begge sider som potens av samme grunntall og sett eksponentene like.' },
+    { level: 'Testnivå', tpl: 'log-equation-domain', lvl: 2, method: 'Slå sammen logaritmene, løs, og **forkast** løsninger utenfor domenet.' },
+  ],
+  traps: [
+    { c: 'likning', title: 'Glemt domenet', text: 'Logaritmelikninger gir ofte en negativ «løsning» som må forkastes.' },
+    { c: 'logregler', title: '$\\log(a + b)$', text: '$\\log(a + b) \\neq \\log a + \\log b$. Regelen gjelder **produkt**.' },
+    { c: 'logregler', title: '$\\log\\frac ab$', text: '$\\log\\frac{a}{b} \\neq \\frac{\\log a}{\\log b}$.' },
+    { c: 'ulikhet', title: 'Grunntall under 1', text: 'Med $\\log_{1/2}$ eller $(\\frac12)^x$ skal ulikhetstegnet snus.' },
+    { c: 'log', title: 'Negative argumenter', text: '$\\log(-2)$ finnes ikke, men $\\log\\frac12 = -\\log 2$ er helt lov.' },
+  ],
+  speed: [
+    { title: 'Kjenn potensene', text: 'Kunn $2^1$–$2^{10}$, $3^1$–$3^5$ og $5^1$–$5^4$ utenat. Det sparer tid på nesten alle oppgavene her.' },
+    { title: 'Sett inn alternativene', text: 'Ved eksponentiallikninger: sett hvert alternativ inn og sjekk med hoderegning.' },
+    { title: 'Domenet først', text: 'Stryk alternativer som gir negative logaritmeargumenter, før du regner.' },
+  ],
+  check: ['log-eval', 'log-props', 'exp-equation', 'log-equation-domain', 'exp-growth'],
+};
+
+export const lesson7: Lesson = {
+  id: 'l7',
+  n: 7,
+  title: 'Analytisk geometri: linjer, parabel, sirkel',
+  intro: 'Analytisk geometri er geometri med **koordinater**: punkter er tallpar $(x, y)$, og linjer og sirkler er likninger. Da kan geometri løses med algebra.',
+  concepts: [
+    {
+      id: 'linjer',
+      title: 'Linjer: stigningstall og likning',
+      gist: '$y = mx + q$: $m$ er stigningen, og $q$ er der linja krysser $y$-aksen.',
+      body: [
+        'Stigningstall $m = \\frac{\\Delta y}{\\Delta x}$: hvor mye $y$ øker når $x$ øker med $1$.',
+        'Gjennom to punkter: finn $m$, og bruk så $y - y_1 = m(x - x_1)$. Skjæringspunkt mellom linjer: sett uttrykkene like.',
+      ],
+      everyday: ['En taxi koster 50 kr i startpris og 15 kr per km: $y = 15x + 50$. Stigningstallet 15 er «per km», og 50 er startprisen (der $x = 0$).'],
+      tpls: ['ag-line-two-points', 'ag-line-intersection'],
+    },
+    {
+      id: 'parallell',
+      title: 'Parallelle og normale linjer',
+      gist: 'Parallelle: samme $m$. Normale (vinkelrette): $m_1 m_2 = -1$.',
+      body: ['Normal stigning: snu brøken og skift fortegn. $m = \\frac23$ gir normal $m = -\\frac32$.'],
+      everyday: ['Togskinner er parallelle: samme helning, og de møtes aldri. Et kryss med $90^\\circ$ vinkel: dreier du en bakke $90^\\circ$, blir «opp 2, bort 3» til «opp 3, bort −2».'],
+      tpls: ['ag-perpendicular'],
+    },
+    {
+      id: 'avstand',
+      title: 'Avstand og midtpunkt',
+      gist: 'Avstand $= \\sqrt{(\\Delta x)^2 + (\\Delta y)^2}$ (Pytagoras). Midtpunkt = gjennomsnittet av koordinatene.',
+      body: ['Avstanden mellom to punkter er hypotenusen i en rettvinklet trekant med katetene $\\Delta x$ og $\\Delta y$. Avstand fra punkt til linje: $\\frac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}$.'],
+      everyday: ['Gå 3 kvartaler øst og 4 nord: du har gått 7, men luftlinja er $\\sqrt{3^2 + 4^2} = 5$ kvartaler. Avstandsformelen er luftlinja.'],
+      tpls: ['ag-distance', 'ag-point-line'],
+    },
+    {
+      id: 'sirkel',
+      title: 'Sirkel',
+      gist: '$(x - a)^2 + (y - b)^2 = r^2$: sentrum $(a, b)$ og radius $r$.',
+      body: [
+        'Likningen sier at avstanden fra $(x, y)$ til sentrum er $r$. Er den utganget, fullfører du kvadratene for å finne sentrum og radius.',
+        'Linje og sirkel: sammenlign avstanden fra sentrum til linja med $r$. Mindre gir 2 punkter, lik gir 1 (tangent), større gir 0.',
+      ],
+      everyday: ['Alle punkter med nøyaktig 5 km til radiomasten danner en sirkel med radius 5 rundt masten. Sirkellikningen er bare «avstanden til sentrum er $r$» skrevet med Pytagoras.'],
+      tpls: ['ag-circle', 'ag-line-circle'],
+    },
+    {
+      id: 'parabel',
+      title: 'Parabel',
+      gist: 'Toppunkt i $x = -\\frac{b}{2a}$.',
+      body: ['$y = ax^2 + bx + c$: åpner opp når $a > 0$ og ned når $a < 0$. Toppunktet ligger midt mellom nullpunktene, i $x = -\\frac{b}{2a}$. Sett inn for å finne $y$.'],
+      everyday: ['En ball som kastes, følger en parabel. Toppunktet er det høyeste punktet den når, midt mellom der den går opp og der den lander.'],
+      tpls: ['ag-parabola-vertex'],
+    },
+  ],
+  formulas: [
+    { c: 'linjer', no: 'Stigningstall', en: 'slope', tex: 'm = \\frac{y_2 - y_1}{x_2 - x_1}', vars: '$(x_1, y_1), (x_2, y_2)$: to punkter på linja.', when: 'Når du kjenner to punkter.', verify: () => forAll(50, () => { const m = rnd(-5, 5), q = rnd(-5, 5), x1 = rnd(-5, 5), x2 = x1 + rnd(0.5, 5); return close((m * x2 + q - (m * x1 + q)) / (x2 - x1), m, 1e-8); }) },
+    { c: 'linjer', no: 'Ettpunktsformelen', en: 'point-slope form', tex: 'y - y_1 = m(x - x_1)', vars: '$m$: stigningstall. $(x_1, y_1)$: et kjent punkt.', when: 'For å skrive likningen når du kjenner ett punkt og stigningen.', verify: () => forAll(50, () => { const m = rnd(-5, 5), x1 = rnd(-5, 5), y1 = rnd(-5, 5), x = rnd(-5, 5); const y = m * (x - x1) + y1; return close(y - y1, m * (x - x1)); }) },
+    { c: 'parallell', no: 'Normale linjer', en: 'perpendicular lines', tex: 'm_1\\cdot m_2 = -1', vars: '$m_1, m_2$: stigningstallene.', when: 'Når to linjer står vinkelrett på hverandre.', verify: () => forAll(50, () => { const m = rnd(0.2, 5); const v1 = [1, m], v2 = [1, -1 / m]; return close(v1[0] * v2[0] + v1[1] * v2[1], 0, 1e-9); }) },
+    { c: 'avstand', no: 'Avstand mellom punkter', en: 'distance formula', tex: 'd = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}', vars: '$(x_1, y_1), (x_2, y_2)$: punktene.', when: 'Lengden av et linjestykke, eller radius av en sirkel.', verify: () => forAll(50, () => { const a = [rnd(-9, 9), rnd(-9, 9)], b = [rnd(-9, 9), rnd(-9, 9)]; return close(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)); }) },
+    { c: 'avstand', no: 'Midtpunkt', en: 'midpoint', tex: 'M = \\left(\\frac{x_1 + x_2}{2}, \\frac{y_1 + y_2}{2}\\right)', vars: 'Gjennomsnittet av koordinatene.', when: 'Midt mellom to punkter, f.eks. sentrum når diameteren er gitt.', verify: () => forAll(50, () => { const a = [rnd(-9, 9), rnd(-9, 9)], b = [rnd(-9, 9), rnd(-9, 9)]; const M = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return close(Math.hypot(M[0] - a[0], M[1] - a[1]), Math.hypot(M[0] - b[0], M[1] - b[1])); }) },
+    { c: 'avstand', no: 'Avstand punkt–linje', en: 'point-to-line distance', tex: 'd = \\frac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}', vars: 'Linja $ax + by + c = 0$. Punktet $(x_0, y_0)$.', when: 'Korteste avstand fra et punkt til en linje (og tangenttester).', verify: () => forAll(50, () => { const a = rnd(-5, 5), b = rnd(0.5, 5), c = rnd(-9, 9), x0 = rnd(-9, 9), y0 = rnd(-9, 9); const t = -(a * x0 + b * y0 + c) / (a * a + b * b); return close(Math.hypot(a * t, b * t), Math.abs(a * x0 + b * y0 + c) / Math.hypot(a, b), 1e-8); }) },
+    { c: 'sirkel', no: 'Sirkelens likning', en: 'equation of a circle', tex: '(x - a)^2 + (y - b)^2 = r^2', vars: '$(a, b)$: sentrum. $r$: radius.', when: 'Alle sirkeloppgaver. Utganget form må fullføres til denne.', verify: () => forAll(50, () => { const a = rnd(-5, 5), b = rnd(-5, 5), r = rnd(0.5, 5), t = rnd(0, 6.3); const x = a + r * Math.cos(t), y = b + r * Math.sin(t); return close((x - a) ** 2 + (y - b) ** 2, r * r, 1e-8); }) },
+    { c: 'parabel', no: 'Toppunkt', en: 'vertex', tex: 'x_V = -\\frac{b}{2a}', vars: '$a, b$: koeffisientene i $y = ax^2 + bx + c$.', when: 'For å finne topp- eller bunnpunkt, og symmetrilinja.', verify: () => forAll(50, () => { const a = rnd(0.5, 3), b = rnd(-5, 5), c = rnd(-5, 5); const xv = -b / (2 * a), f = (x: number) => a * x * x + b * x + c; return f(xv) <= f(xv + 0.01) && f(xv) <= f(xv - 0.01); }) },
+  ],
+  examples: [
+    { level: 'Lett', tpl: 'ag-line-two-points', lvl: 1, method: 'Stigning = $\\Delta y / \\Delta x$.' },
+    { level: 'Middels', tpl: 'ag-circle', lvl: 2, method: 'Fullfør kvadratene for $x$ og $y$ hver for seg.' },
+    { level: 'Testnivå', tpl: 'ag-perpendicular', lvl: 2, method: 'Finn normal stigning ($-1/m$) og bruk ettpunktsformelen.' },
+  ],
+  traps: [
+    { c: 'linjer', title: 'Snudd brøk', text: 'Stigning er $\\frac{\\Delta y}{\\Delta x}$, ikke $\\frac{\\Delta x}{\\Delta y}$.' },
+    { c: 'parallell', title: 'Bare snudd eller bare fortegn', text: 'Normal stigning krever **begge**: snu brøken og skift fortegn.' },
+    { c: 'sirkel', title: 'Fortegn i sentrum', text: '$(x + 3)^2$ betyr sentrum i $x = -3$.' },
+    { c: 'sirkel', title: '$r$ vs $r^2$', text: 'Tallet på høyre side er $r^2$. Husk roten.' },
+    { c: 'avstand', title: 'Pluss under rota', text: 'Det er $(\\Delta x)^2 + (\\Delta y)^2$, aldri minus.' },
+  ],
+  speed: [
+    { title: 'Sett inn punktene', text: 'Ved «hvilken linje går gjennom A og B?»: sett inn koordinatene i alternativene og stryk dem som ikke stemmer.' },
+    { title: 'Pytagoreiske tripler', text: '$3$-$4$-$5$, $5$-$12$-$13$, $8$-$15$-$17$ og multipler: gjenkjenn dem, så slipper du å regne roten.' },
+    { title: 'Tegn en rask skisse', text: 'En grov skisse avslører fortegn og om svaret er rimelig.' },
+  ],
+  check: ['ag-line-two-points', 'ag-perpendicular', 'ag-distance', 'ag-circle', 'ag-parabola-vertex'],
+};

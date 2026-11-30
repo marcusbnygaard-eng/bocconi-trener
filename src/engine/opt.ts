@@ -1,7 +1,7 @@
 import { Frac } from '../lib/frac';
 import { num } from '../lib/fmt';
 import type { Rng } from '../lib/rng';
-import type { Draft, Opt } from './types';
+import type { Draft, Opt, Step } from './types';
 
 const nk = (v: number) => {
   const r = Math.round(v * 1e6) / 1e6;
@@ -48,10 +48,14 @@ export const I = (tex: string, pred: (x: number) => boolean): Opt => ({
 });
 export const gridPoints = GRID;
 
+/** attach a Norwegian "why this is wrong" note to an option */
+export const w = (o: Opt, why: string): Opt => ({ ...o, why });
+export const GENERIC_WHY = 'Dette alternativet kommer ikke fra en typisk tankefeil. Det er bare et tall i nærheten av riktig svar. Følg løsningen over steg for steg.';
+
 /** Turn a draft into shuffled options. Throws if fewer than 5 distinct options. */
-export function buildOptions(d: Draft, rng: Rng): { options: string[]; keys: string[]; correct: number } {
+export function buildOptions(d: Draft, rng: Rng): { options: string[]; keys: string[]; correct: number; whys: (string | undefined)[] } {
   if (d.fixed) {
-    return { options: d.fixed.options, keys: d.fixed.options.map((o) => 't:' + o), correct: d.fixed.correct };
+    return { options: d.fixed.options, keys: d.fixed.options.map((o) => 't:' + o), correct: d.fixed.correct, whys: d.fixed.options.map((_, i) => (i === d.fixed!.correct ? undefined : d.fixed!.whys?.[i])) };
   }
   if (!d.correct || !d.distractors) throw new Error('Draft missing correct/distractors');
   const chosen: Opt[] = [];
@@ -71,7 +75,7 @@ export function buildOptions(d: Draft, rng: Rng): { options: string[]; keys: str
   if (chosen.length < 4) throw new Error('Could not build 4 distinct distractors for: ' + d.prompt);
   const all = [d.correct, ...chosen];
   const order = rng.shuffle([0, 1, 2, 3, 4]);
-  return { options: order.map((i) => all[i].text), keys: order.map((i) => all[i].key), correct: order.indexOf(0) };
+  return { options: order.map((i) => all[i].text), keys: order.map((i) => all[i].key), correct: order.indexOf(0), whys: order.map((i) => (i === 0 ? undefined : all[i].why ?? GENERIC_WHY)) };
 }
 
 const OFFS = [1, -1, 2, -2, 3, -3, 5, -5, 10, -10, 4, -4];
@@ -91,3 +95,6 @@ function numericFallback(c: Opt, i: number): Opt {
   }
   return N(Math.round((v + off * Math.max(0.1, Math.abs(v) * 0.1)) * 100) / 100);
 }
+
+/** solution step with the reason for taking it */
+export const st = (s: string, why?: string): Step => (why ? { s, why } : { s });

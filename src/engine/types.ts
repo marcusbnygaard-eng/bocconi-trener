@@ -20,10 +20,22 @@ export type TopicId =
   | 'numerical'
   | 'critical';
 
+/** 1 = grunnleggende, 2 = testnivå, 3 = vanskelig */
+export type Level = 1 | 2 | 3;
+export const LEVEL_NAMES: Record<Level, string> = { 1: 'Grunnleggende', 2: 'Testnivå', 3: 'Vanskelig' };
+
 /** An answer option. `key` decides equality (value-based where possible). */
 export interface Opt {
   text: string;
   key: string;
+  /** Norwegian: why this (wrong) option is tempting and why it is wrong */
+  why?: string;
+}
+
+/** One solution step (Norwegian), with the reason for taking it. */
+export interface Step {
+  s: string;
+  why?: string;
 }
 
 export interface DataTable {
@@ -54,8 +66,8 @@ export interface Draft {
   /** extra candidates if distractors collapse after dedupe */
   fallback?: (i: number) => Opt;
   /** fixed option order (e.g. True / False / Cannot be determined) */
-  fixed?: { options: string[]; correct: number };
-  explanation: string[];
+  fixed?: { options: string[]; correct: number; whys?: string[] };
+  explanation: (string | Step)[];
   table?: DataTable;
   chart?: ChartData;
   passage?: Passage;
@@ -67,13 +79,16 @@ export interface Template {
   id: string;
   topic: TopicId;
   name: string;
-  gen(rng: Rng): Draft;
+  /** difficulty levels the generator supports (default: [2]) */
+  levels?: Level[];
+  gen(rng: Rng, level: Level): Draft;
 }
 
 export interface Question {
   uid: string;
   templateId: string;
   seed: number;
+  level: Level;
   topic: TopicId;
   section: Section;
   prompt: string;
@@ -81,7 +96,9 @@ export interface Question {
   optionKeys: string[];
   correct: number;
   penalty: number;
-  explanation: string[];
+  /** why each option is wrong (undefined for the correct one) */
+  optionWhy: (string | undefined)[];
+  explanation: Step[];
   table?: DataTable;
   chart?: ChartData;
   passage?: Passage;

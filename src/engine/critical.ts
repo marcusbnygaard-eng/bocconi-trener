@@ -4,7 +4,16 @@ import { permutations } from './mathutil';
 import type { Template } from './types';
 
 export const TFC = ['True', 'False', 'Cannot be determined'];
-const tfc = (correct: number) => ({ options: TFC, correct });
+/** fixed True / False / Cannot be determined options with an explanation for each wrong choice */
+const tfc = (correct: number) => ({
+  options: TFC,
+  correct,
+  whys: [
+    correct === 1 ? 'Opplysningene utelukker påstanden, så den kan ikke være sann.' : 'Det finnes en situasjon som passer med alle opplysningene, der påstanden er **usann**. Da kan du ikke svare «True».',
+    correct === 0 ? 'Påstanden følger nødvendigvis av opplysningene, så den kan ikke være usann.' : 'Det finnes en situasjon som passer med alle opplysningene, der påstanden er **sann**. Da kan du ikke svare «False».',
+    'Opplysningene er nok til å avgjøre spørsmålet. «Cannot be determined» er bare riktig når både sann og usann er mulig. Se løsningen for kjeden som avgjør det.',
+  ],
+});
 
 /* ---------------- Syllogisms evaluated on Venn models ---------------- */
 type Kind = 'all' | 'no' | 'some' | 'someNot';

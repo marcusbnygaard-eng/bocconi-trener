@@ -32,10 +32,11 @@ export function SimIntro() {
       <h1>Full simulering</h1>
       <div className="card rules">
         <ul>
-          <li><strong>50 spørsmål, 75 minutter:</strong> Mathematics {SIM_LAYOUT.math}, Reading {SIM_LAYOUT.reading}, Numerical reasoning {SIM_LAYOUT.numerical}, Critical thinking {SIM_LAYOUT.critical}.</li>
+          <li><strong>50 spørsmål, 75 minutter</strong>, blandet etter tema og vanskelighetsgrad slik Bocconi beskriver testen: Mathematics {SIM_LAYOUT.math}, Reading {SIM_LAYOUT.reading}, Numerical reasoning {SIM_LAYOUT.numerical}, Critical thinking {SIM_LAYOUT.critical}.</li>
           <li>Spørsmålene kommer <strong>tre og tre</strong>. Etter «Neste» kan du <strong>ikke gå tilbake</strong>.</li>
           <li>Poeng: <strong>+1</strong> riktig, <strong>0</strong> blankt, <strong>−0,2</strong> feil. Critical thinking med 3 alternativer: <strong>−0,33</strong> feil.</li>
           <li>Trykk på et valgt svar for å fjerne det (blankt). Bruk <strong>✕</strong> for å utelukke alternativer — det brukes i strategianalysen etterpå.</li>
+          <li>Ingen kalkulator eller formelark på den ekte testen. Øv uten.</li>
           <li>Simuleringen lagres underveis; lukker du appen, fortsetter klokka å gå.</li>
         </ul>
       </div>
@@ -92,7 +93,7 @@ function buildRecord(st: SimInProgress, qs: Question[], end: number): SimRecord 
 
 export function SimSession() {
   const [st, setSt] = useState<SimInProgress | null>(() => loadSimNow());
-  const qs = useMemo(() => (st ? st.items.map((i) => generateQuestion(i.tpl, i.seed)) : []), [st?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const qs = useMemo(() => (st ? st.items.map((i) => generateQuestion(i.tpl, i.seed, i.level ?? 2)) : []), [st?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirm, setConfirm] = useState<'next' | 'finish' | null>(null);
   const finished = useRef(false);
   const now = useNow(500);
@@ -117,7 +118,7 @@ export function SimSession() {
       onPage.forEach((it) => (it.ms += spent / onPage.length));
       const rec = buildRecord(fin, qs, end);
       saveSim(rec);
-      addAttempts(qs.map((q, i) => ({ t: end, tpl: q.templateId, topic: q.topic, res: resOf(q, fin.items[i].answer), ms: fin.items[i].ms, mode: 'sim' as const })));
+      addAttempts(qs.map((q, i) => ({ t: end, tpl: q.templateId, topic: q.topic, res: resOf(q, fin.items[i].answer), ms: fin.items[i].ms, mode: 'sim' as const, lvl: q.level })));
       updateErrorBook(qs.map((q, i) => ({ tpl: q.templateId, topic: q.topic, res: resOf(q, fin.items[i].answer) })), false);
       saveSimNow(null);
       go(`/sim/resultat/${rec.id}`);
@@ -206,7 +207,7 @@ export function SimSession() {
 
 export function SimResult({ id }: { id: string }) {
   const rec = loadSims().find((s) => s.id === id);
-  const qs = useMemo(() => (rec ? rec.items.map((i) => generateQuestion(i.tpl, i.seed)) : []), [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const qs = useMemo(() => (rec ? rec.items.map((i) => generateQuestion(i.tpl, i.seed, i.level ?? 2)) : []), [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [filter, setFilter] = useState<'all' | 'wrong' | 'blank'>('all');
   if (!rec) return <div className="page"><p>Fant ikke simuleringen.</p></div>;
   const answers = rec.items.map((i) => i.answer);

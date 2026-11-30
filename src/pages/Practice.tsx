@@ -1,16 +1,17 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QuestionCard } from '../components/QuestionCard';
 import { composeFromTemplates, composePractice, PRACTICE_SEC_PER_Q, samePassage, type PracticeTarget, type Ref } from '../engine/compose';
-import { LESSON_META, lessonTemplates } from '../learn';
+import { LESSON_META, lessonOfTemplate, lessonTemplates, levelFor, levelForTopic, levelProgress, maybePromote } from '../learn';
 import { MATH_TOPICS, SHORT_NAMES, TOPIC_NAMES, generateQuestion, templatesFor } from '../engine/registry';
-import type { TopicId } from '../engine/types';
+import { LEVEL_NAMES, type Level, type TopicId } from '../engine/types';
 import { fmtPts, fmtTime, pointsFor, resOf } from '../lib/scoring';
 import { topicStats } from '../lib/stats';
-import { addAttempts, updateErrorBook, type Mode } from '../lib/storage';
+import { addAttempts, loadAttempts, updateErrorBook, type Mode } from '../lib/storage';
 import { useNow } from '../lib/useNow';
 
 export function PracticeSetup() {
   const stats = new Map(topicStats().map((s) => [s.topic, s]));
+  const attempts = loadAttempts();
   const item = (t: TopicId) => {
     const s = stats.get(t)!;
     return (
@@ -22,15 +23,23 @@ export function PracticeSetup() {
   };
   return (
     <div className="page">
-      <h1>Temaøving</h1>
-      <p className="muted">10 oppgaver · 1,5 min per oppgave (15 min totalt) · fasit og forklaring etter hvert svar. Trykk ✕ for å utelukke et alternativ.</p>
-      <h2 className="sub">Matematikk</h2>
+      <h1>Øving</h1>
+      <p className="muted">10 oppgaver · 1,5 min per oppgave · full løsning etter hvert svar. Du starter på <strong>grunnleggende</strong> og går opp et nivå når du har 8 av de 10 siste riktige.</p>
+      <h2 className="sub">Matematikk – per leksjon</h2>
       <div className="topics">
         <a className="topic mixed" href="#/ove/mixed-math">
           <span className="tname">Blandet matte</span>
-          <span className="tmeta">Alle 13 temaer</span>
+          <span className="tmeta">Alle temaer, blandet vanskelighetsgrad (som på testen)</span>
         </a>
-        {MATH_TOPICS.map(item)}
+        {LESSON_META.map((m) => {
+          const p = levelProgress(m.id, attempts);
+          return (
+            <a key={m.id} className="topic" href={`#/ove/${m.id}`}>
+              <span className="tname">{m.n}. {m.title}</span>
+              <span className="tmeta"><LevelBadge level={p.level} /> {p.level < 3 ? `${p.correct}/${p.n} riktige på dette nivået (8 av 10 for neste)` : 'høyeste nivå'}</span>
+            </a>
+          );
+        })}
       </div>
       <h2 className="sub">Andre deler</h2>
       <div className="topics">
@@ -44,11 +53,17 @@ export function PracticeSetup() {
   );
 }
 
+export function LevelBadge({ level }: { level: Level }) {
+  return <span className={`lvlbadge lv${level}`}>{LEVEL_NAMES[level]}</span>;
+}
+
 export function PracticeRoute({ target }: { target: string }) {
   const [nonce, setNonce] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const lessonMeta = LESSON_META.find((m) => m.id === target);
-  const refs = useMemo(() => (lessonMeta ? composeFromTemplates(lessonTemplates(target)) : composePractice(target as PracticeTarget)), [target, nonce]);
+  const isMathTopic = (MATH_TOPICS as string[]).includes(target);
+  const level: Level | undefined = lessonMeta ? levelFor(target) : isMathTopic ? levelForTopic(target as TopicId) : undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const refs = useMemo(() => (lessonMeta ? composeFromTemplates(lessonTemplates(target), undefined, level) : composePractice(target as PracticeTarget, level)), [target, nonce]);
   const title = lessonMeta ? `Leksjon ${lessonMeta.n}` : target === 'mixed-math' ? 'Blandet matte' : target === 'mixed-all' ? 'Blandet alt' : SHORT_NAMES[target as TopicId] ?? target;
   return <PracticeSession key={nonce} refs={refs} title={title} mode="practice" onAgain={() => setNonce((n) => n + 1)} />;
 }
@@ -67,7 +82,8 @@ interface SessionProps {
 }
 
 export function PracticeSession({ refs, title, mode, onAgain, onComplete, banner }: SessionProps) {
-  const qs = useMemo(() => refs.map((r) => generateQuestion(r.tpl, r.seed)), [refs]);
+  const qs = useMemo(() => refs.map((r) => generateQuestion(r.tpl, r.seed, r.level ?? 2)), [refs]);
+  const [promoted, setPromoted] = useState<{ lesson: string; level: Level }[]>([]);
   const [endsAt] = useState(() => Date.now() + qs.length * PRACTICE_SEC_PER_Q * 1000);
   const [idx, setIdx] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
@@ -83,8 +99,13 @@ export function PracticeSession({ refs, title, mode, onAgain, onComplete, banner
   const record = (answer: number | null) => {
     const ms = Date.now() - qStart.current;
     const res = resOf(q, answer);
-    addAttempts([{ t: Date.now(), tpl: q.templateId, topic: q.topic, res, ms, mode }]);
+    addAttempts([{ t: Date.now(), tpl: q.templateId, topic: q.topic, res, ms, mode, lvl: q.level }]);
     updateErrorBook([{ tpl: q.templateId, topic: q.topic, res }], mode === 'review');
+    const lessonId = lessonOfTemplate(q.templateId);
+    if (lessonId && q.level === levelFor(lessonId)) {
+      const up = maybePromote(lessonId);
+      if (up) setPromoted((p) => [...p, { lesson: lessonId, level: up }]);
+    }
     setResults((r) => [...r, { answer, ms }]);
     setRevealed(true);
   };
@@ -118,6 +139,9 @@ export function PracticeSession({ refs, title, mode, onAgain, onComplete, banner
       <div className="page">
         <h1>{title}: resultat</h1>
         {banner?.(c, qs.length)}
+        {promoted.map((p) => (
+          <div key={p.lesson + p.level} className="passbox ok">🎉 Nytt nivå i leksjon {LESSON_META.find((m) => m.id === p.lesson)?.n}: <strong>{LEVEL_NAMES[p.level]}</strong>. Neste økt bruker det nye nivået.</div>
+        ))}
         {results.length < qs.length && <p className="warn">Tiden gikk ut — {qs.length - results.length} oppgave(r) ble ikke besvart.</p>}
         <div className="scorebox">
           <div className="big">{fmtPts(pts)}<small> / {qs.length}</small></div>
@@ -149,6 +173,9 @@ export function PracticeSession({ refs, title, mode, onAgain, onComplete, banner
         <span className={remaining < 120000 ? 'over' : ''}>Totalt {fmtTime(remaining)}</span>
       </div>
       <div className="progress"><div style={{ width: `${(idx / qs.length) * 100}%` }} /></div>
+      {promoted.length > 0 && idx === results.length - 1 && revealed && promoted[promoted.length - 1] && (
+        <div className="passbox ok">🎉 8 av 10 riktige – nytt nivå: <strong>{LEVEL_NAMES[promoted[promoted.length - 1].level]}</strong></div>
+      )}
       <QuestionCard
         q={q}
         number={idx + 1}

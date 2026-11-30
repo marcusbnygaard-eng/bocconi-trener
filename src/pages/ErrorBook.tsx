@@ -3,6 +3,7 @@ import { SHORT_NAMES, getTemplate } from '../engine/registry';
 import { randomSeed } from '../lib/rng';
 import { dueErrors, INTERVALS, loadErrors, type ErrEntry } from '../lib/storage';
 import { PracticeSession } from './Practice';
+import { lessonOfTemplate, levelFor } from '../learn';
 
 const rel = (t: number) => {
   const d = t - Date.now();
@@ -56,7 +57,7 @@ export function ErrorReview({ all }: { all: boolean }) {
   const [nonce, setNonce] = useState(0);
   const refs = useMemo(() => {
     const list = all ? loadErrors().filter((e) => !e.mastered).sort((a, b) => a.due - b.due) : dueErrors();
-    return list.slice(0, 10).map((e) => ({ tpl: e.tpl, seed: randomSeed() }));
+    return list.slice(0, 10).map((e) => { const l = lessonOfTemplate(e.tpl); return { tpl: e.tpl, seed: randomSeed(), level: l ? levelFor(l) : 2 } as const; });
   }, [all, nonce]);
   if (!refs.length)
     return (

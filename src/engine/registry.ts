@@ -1,6 +1,6 @@
 import { makeRng } from '../lib/rng';
 import { buildOptions } from './opt';
-import type { Question, Section, Template, TopicId } from './types';
+import type { Level, Question, Section, Step, Template, TopicId } from './types';
 import { algebra } from './math/algebra';
 import { equations } from './math/equations';
 import { functions } from './math/functions';
@@ -64,16 +64,26 @@ export function sectionOf(topic: TopicId): Section {
   return 'math';
 }
 
-export function generateQuestion(templateId: string, seed: number): Question {
+export const levelsOf = (t: Template): Level[] => t.levels ?? [2];
+/** the supported level closest to the wanted one (ties: the easier) */
+export function nearestLevel(t: Template, want: Level): Level {
+  const ls = levelsOf(t);
+  return ls.reduce((best, l) => (Math.abs(l - want) < Math.abs(best - want) ? l : best), ls[0]);
+}
+
+export function generateQuestion(templateId: string, seed: number, want: Level = 2): Question {
   const t = byId.get(templateId);
   if (!t) throw new Error('Unknown template ' + templateId);
-  const rng = makeRng(seed);
-  const d = t.gen(rng);
-  const { options, keys, correct } = buildOptions(d, rng);
+  const level = nearestLevel(t, want);
+  const rng = makeRng(level === 2 ? seed : seed + 7919 * level);
+  const d = t.gen(rng, level);
+  const { options, keys, correct, whys } = buildOptions(d, rng);
+  const steps: Step[] = d.explanation.map((e) => (typeof e === 'string' ? { s: e } : e));
   return {
-    uid: `${templateId}:${seed}`,
+    uid: `${templateId}:${seed}:${level}`,
     templateId,
     seed,
+    level,
     topic: t.topic,
     section: sectionOf(t.topic),
     prompt: d.prompt,
@@ -81,7 +91,8 @@ export function generateQuestion(templateId: string, seed: number): Question {
     optionKeys: keys,
     correct,
     penalty: options.length === 3 ? 0.33 : 0.2,
-    explanation: d.explanation,
+    optionWhy: whys,
+    explanation: steps,
     table: d.table,
     chart: d.chart,
     passage: d.passage,
