@@ -1,6 +1,6 @@
 import type { Section, TopicId } from '../engine/types';
 
-export type Mode = 'practice' | 'sim' | 'review';
+export type Mode = 'practice' | 'sim' | 'review' | 'lesson';
 /** res: 1 correct, 0 blank, -1 wrong */
 export interface Attempt { t: number; tpl: string; topic: TopicId; res: 1 | 0 | -1; ms: number; mode: Mode }
 

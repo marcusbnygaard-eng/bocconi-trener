@@ -60,6 +60,18 @@ export function composePractice(target: PracticeTarget, n = PRACTICE_N, seed = r
   return spread(r, [target], n);
 }
 
+/** n questions cycling through a fixed template list (shuffled, as even as possible). */
+export function composeFromTemplates(tpls: string[], n = PRACTICE_N, seed = randomSeed()): Ref[] {
+  const r = makeRng(seed);
+  const out: Ref[] = [];
+  let bag: string[] = [];
+  while (out.length < n) {
+    if (!bag.length) bag = r.shuffle([...tpls]);
+    out.push({ tpl: bag.pop()!, seed: randomSeed() });
+  }
+  return out;
+}
+
 /** Group consecutive questions on the same passage (for rendering it once). */
 export function samePassage(a?: Question, b?: Question) {
   return !!a?.passage && !!b?.passage && a.passage.id === b.passage.id;

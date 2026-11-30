@@ -1,15 +1,19 @@
-import { SHORT_NAMES } from '../engine/registry';
+import { LESSON_META, getLesson, loadProgress, masteryOf, suggestions } from '../learn';
 import { fmtPts } from '../lib/scoring';
-import { daysLeft, weakest } from '../lib/stats';
-import { dueErrors, loadSimNow, loadSims } from '../lib/storage';
+import { daysLeft } from '../lib/stats';
+import { dueErrors, loadAttempts, loadSims } from '../lib/storage';
+import { MasteryBadge } from './Learn';
+
+const ICON = { sim: '⏱', lesson: '📘', errors: '🔁', practice: '✏️' } as const;
 
 export function Home() {
   const sims = loadSims();
   const last = sims[sims.length - 1];
   const best = sims.length ? Math.max(...sims.map((s) => s.score)) : null;
   const due = dueErrors().length;
-  const weak = weakest();
-  const running = loadSimNow();
+  const todo = suggestions();
+  const attempts = loadAttempts();
+  const progress = loadProgress();
   return (
     <div className="page">
       <section className="hero">
@@ -18,9 +22,38 @@ export function Home() {
         <div className="countdown"><strong>{daysLeft()}</strong> dager til midten av januar</div>
       </section>
 
-      {running && running.endsAt > Date.now() && (
-        <a className="banner" href="#/sim/pagaende">⏱ Du har en simulering i gang — fortsett</a>
-      )}
+      <section className="card today">
+        <h3>I dag</h3>
+        <ol className="todo">
+          {todo.map((s, i) => (
+            <li key={i} className={i === 0 ? 'first' : ''}>
+              <a href={s.href}>
+                <span className="ticon">{ICON[s.kind]}</span>
+                <span><strong>{s.title}</strong><small>{s.text}</small></span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card">
+        <div className="sechead"><h3>Læringssti</h3><a href="#/formler" className="small">Formelark →</a></div>
+        <ol className="path compact">
+          {LESSON_META.map((m) => {
+            const s = masteryOf(m.id, attempts, progress);
+            const built = !!getLesson(m.id);
+            return (
+              <li key={m.id}>
+                <a href={`#/laer/${m.id}`}>
+                  <span className="pn">{m.n}</span>
+                  <span className="pt">{m.title.split(':')[0]}{!built && <small> · kommer</small>}</span>
+                  <MasteryBadge level={s.level} />
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
       <section className="tiles">
         <a className="tile" href="#/ove">
@@ -29,30 +62,17 @@ export function Home() {
         </a>
         <a className="tile accent" href="#/sim">
           <h2>Full simulering</h2>
-          <p>50 spørsmål på 75 min, tre og tre, uten å gå tilbake. Bocconi-poeng.</p>
+          <p>50 spørsmål på 75 min, tre og tre, uten å gå tilbake.</p>
         </a>
         <a className="tile" href="#/feilbok">
           <h2>Feilbok {due > 0 && <span className="badge">{due}</span>}</h2>
-          <p>{due > 0 ? `${due} oppgave${due > 1 ? 'r' : ''} klar${due > 1 ? 'e' : ''} for repetisjon.` : 'Nye varianter av oppgaver du har bommet på.'}</p>
+          <p>Nye varianter av oppgaver du har bommet på.</p>
         </a>
         <a className="tile" href="#/statistikk">
           <h2>Statistikk</h2>
           <p>{last ? `Siste simulering: ${fmtPts(last.score)} · beste: ${fmtPts(best!)}` : 'Treffprosent, tid og utvikling.'}</p>
         </a>
       </section>
-
-      {weak.length > 0 && (
-        <section className="card">
-          <h3>Dine svakeste temaer</h3>
-          <div className="chips">
-            {weak.map((w) => (
-              <a key={w.topic} className="chip" href={`#/ove/${w.topic}`}>
-                {SHORT_NAMES[w.topic]} · {Math.round(w.recentAcc * 100)} %
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

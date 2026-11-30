@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { SHORT_NAMES } from '../engine/registry';
+import { learnTarget } from '../learn';
+import { LearnSheet } from './LearnSheet';
 import type { Passage, Question } from '../engine/types';
 import { Chart, Table } from './Chart';
 import { Rich } from './Rich';
@@ -24,10 +27,16 @@ interface Props {
   onEliminate?: (i: number) => void;
   reveal?: boolean;
   showPassage?: boolean;
+  /** worked example: no scoring language */
+  example?: boolean;
+  /** hide the "Lær dette" link (e.g. inside a lesson) */
+  noLearn?: boolean;
 }
 
-export function QuestionCard({ q, number, selected, eliminated = [], onSelect, onEliminate, reveal = false, showPassage = true }: Props) {
+export function QuestionCard({ q, number, selected, eliminated = [], onSelect, onEliminate, reveal = false, showPassage = true, example = false, noLearn = false }: Props) {
   const status = reveal ? (selected === null ? 'blank' : selected === q.correct ? 'right' : 'wrong') : '';
+  const [learn, setLearn] = useState(false);
+  const canLearn = reveal && status !== 'right' && !noLearn && !!learnTarget(q.templateId);
   return (
     <article className={`qcard ${status}`}>
       <header className="qhead">
@@ -66,7 +75,15 @@ export function QuestionCard({ q, number, selected, eliminated = [], onSelect, o
       </ol>
       {reveal && (
         <div className="explain">
-          <div className="verdict">{status === 'right' ? '✓ Riktig (+1)' : status === 'wrong' ? `✗ Feil (−${String(q.penalty).replace('.', ',')})` : '○ Blankt (0)'} — riktig svar: {LETTERS[q.correct]}</div>
+          <div className="verdict">
+            {example
+              ? status === 'right' ? `✓ Riktig — fasit: ${LETTERS[q.correct]}` : status === 'wrong' ? `✗ Ikke helt — fasit: ${LETTERS[q.correct]}` : `Fasit: ${LETTERS[q.correct]}`
+              : <>{status === 'right' ? '✓ Riktig (+1)' : status === 'wrong' ? `✗ Feil (−${String(q.penalty).replace('.', ',')})` : '○ Blankt (0)'} — riktig svar: {LETTERS[q.correct]}</>}
+          </div>
+          {canLearn && (
+            <button className="btn small learnbtn" onClick={() => setLearn(true)}>📘 Lær dette</button>
+          )}
+          {learn && <LearnSheet tpl={q.templateId} onClose={() => setLearn(false)} />}
           <ol>
             {q.explanation.map((s, i) => <li key={i}><Rich text={s} /></li>)}
           </ol>

@@ -4,6 +4,8 @@ import { PracticeSetup, PracticeRoute } from './pages/Practice';
 import { SimIntro, SimSession, SimResult } from './pages/Simulation';
 import { ErrorBook, ErrorReview } from './pages/ErrorBook';
 import { Stats } from './pages/Stats';
+import { FormulaSheet, LearnHome, LessonCheck, LessonPage } from './pages/Learn';
+import { getLesson } from './learn';
 
 
 function useHash() {
@@ -31,6 +33,10 @@ export function App() {
   else if (seg[0] === 'feilbok' && seg[1] === 'ove') page = <ErrorReview key={path} all={seg[2] === 'alle'} />;
   else if (seg[0] === 'feilbok') page = <ErrorBook />;
   else if (seg[0] === 'statistikk') page = <Stats />;
+  else if (seg[0] === 'laer' && seg[1] && seg[2] === 'sjekk' && getLesson(seg[1])) page = <LessonCheck key={path} id={seg[1]} />;
+  else if (seg[0] === 'laer' && seg[1]) page = <LessonPage key={seg[1]} id={seg[1]} focus={seg[2]} />;
+  else if (seg[0] === 'laer') page = <LearnHome />;
+  else if (seg[0] === 'formler') page = <FormulaSheet />;
   else page = <Home />;
   const inSim = seg[0] === 'sim' && seg[1] === 'pagaende';
   return (
@@ -39,8 +45,9 @@ export function App() {
         <nav className="topnav">
           <a href="#/" className="brand">Bocconi<span>trener</span></a>
           <div className="links">
-            <a href="#/ove" className={seg[0] === 'ove' ? 'on' : ''}>Øving</a>
-            <a href="#/sim" className={seg[0] === 'sim' ? 'on' : ''}>Simulering</a>
+            <a href="#/laer" className={seg[0] === 'laer' || seg[0] === 'formler' ? 'on' : ''}>Lær</a>
+            <a href="#/ove" className={seg[0] === 'ove' ? 'on' : ''}>Øv</a>
+            <a href="#/sim" className={seg[0] === 'sim' ? 'on' : ''}>Simuler</a>
             <a href="#/feilbok" className={seg[0] === 'feilbok' ? 'on' : ''}>Feilbok</a>
             <a href="#/statistikk" className={seg[0] === 'statistikk' ? 'on' : ''}>Statistikk</a>
           </div>

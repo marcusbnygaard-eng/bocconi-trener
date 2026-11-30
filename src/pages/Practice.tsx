@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QuestionCard } from '../components/QuestionCard';
-import { composePractice, PRACTICE_SEC_PER_Q, samePassage, type PracticeTarget, type Ref } from '../engine/compose';
+import { composeFromTemplates, composePractice, PRACTICE_SEC_PER_Q, samePassage, type PracticeTarget, type Ref } from '../engine/compose';
+import { LESSON_META, lessonTemplates } from '../learn';
 import { MATH_TOPICS, SHORT_NAMES, TOPIC_NAMES, generateQuestion, templatesFor } from '../engine/registry';
 import type { TopicId } from '../engine/types';
 import { fmtPts, fmtTime, pointsFor, resOf } from '../lib/scoring';
@@ -46,14 +47,26 @@ export function PracticeSetup() {
 export function PracticeRoute({ target }: { target: string }) {
   const [nonce, setNonce] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const refs = useMemo(() => composePractice(target as PracticeTarget), [target, nonce]);
-  const title = target === 'mixed-math' ? 'Blandet matte' : target === 'mixed-all' ? 'Blandet alt' : SHORT_NAMES[target as TopicId] ?? target;
+  const lessonMeta = LESSON_META.find((m) => m.id === target);
+  const refs = useMemo(() => (lessonMeta ? composeFromTemplates(lessonTemplates(target)) : composePractice(target as PracticeTarget)), [target, nonce]);
+  const title = lessonMeta ? `Leksjon ${lessonMeta.n}` : target === 'mixed-math' ? 'Blandet matte' : target === 'mixed-all' ? 'Blandet alt' : SHORT_NAMES[target as TopicId] ?? target;
   return <PracticeSession key={nonce} refs={refs} title={title} mode="practice" onAgain={() => setNonce((n) => n + 1)} />;
 }
 
 interface Res { answer: number | null; ms: number }
 
-export function PracticeSession({ refs, title, mode, onAgain }: { refs: Ref[]; title: string; mode: Mode; onAgain?: () => void }) {
+interface SessionProps {
+  refs: Ref[];
+  title: string;
+  mode: Mode;
+  onAgain?: () => void;
+  /** called once when the session ends, with number correct */
+  onComplete?: (correct: number, total: number) => void;
+  /** extra content at the top of the result page */
+  banner?: (correct: number, total: number) => ReactNode;
+}
+
+export function PracticeSession({ refs, title, mode, onAgain, onComplete, banner }: SessionProps) {
   const qs = useMemo(() => refs.map((r) => generateQuestion(r.tpl, r.seed)), [refs]);
   const [endsAt] = useState(() => Date.now() + qs.length * PRACTICE_SEC_PER_Q * 1000);
   const [idx, setIdx] = useState(0);
@@ -87,15 +100,24 @@ export function PracticeSession({ refs, title, mode, onAgain }: { refs: Ref[]; t
   useEffect(() => {
     if (!done && remaining <= 0) setDone(true);
   }, [remaining, done]);
+  const nCorrect = qs.slice(0, results.length).filter((qq, i) => results[i].answer === qq.correct).length;
+  const completed = useRef(false);
+  useEffect(() => {
+    if (done && !completed.current) {
+      completed.current = true;
+      onComplete?.(nCorrect, qs.length);
+    }
+  }, [done, nCorrect, qs.length, onComplete]);
 
   if (done) {
     const answered = qs.slice(0, results.length);
     const pts = answered.reduce((s, qq, i) => s + pointsFor(qq, results[i].answer), 0);
-    const c = answered.filter((qq, i) => results[i].answer === qq.correct).length;
+    const c = nCorrect;
     const w = answered.filter((qq, i) => results[i].answer !== null && results[i].answer !== qq.correct).length;
     return (
       <div className="page">
         <h1>{title}: resultat</h1>
+        {banner?.(c, qs.length)}
         {results.length < qs.length && <p className="warn">Tiden gikk ut — {qs.length - results.length} oppgave(r) ble ikke besvart.</p>}
         <div className="scorebox">
           <div className="big">{fmtPts(pts)}<small> / {qs.length}</small></div>
